@@ -1,0 +1,37 @@
+// Sketch of the wire format for the proposed android.audio data source.
+// Mirrors android.display.video: a one-time config packet then one packet per
+// encoded audio frame, each placed on the trace timeline by the packet clock.
+
+message AudioFrame {
+  optional uint32 stream_id    = 1;  // which output/input stream (like display_id)
+  optional uint64 frame_number = 2;
+  optional Codec  codec        = 3;
+  optional bytes  codec_config = 4;  // AAC AudioSpecificConfig / Opus header (config packet only)
+  optional bytes  au_data      = 5;  // one encoded audio frame
+  optional uint64 pts_us       = 6;  // presentation timestamp
+  optional uint32 sample_rate  = 7;  // config packet only
+  optional uint32 channels     = 8;  // config packet only
+  optional string stream_name  = 9;  // config packet only, e.g. "Output mix"
+  // Cheap waveform metadata so the UI can draw the track without decoding.
+  optional float  peak         = 10; // normalized 0..1 peak amplitude for this frame
+  optional float  rms          = 11; // normalized 0..1 RMS for this frame
+}
+
+message AudioFrameError {
+  optional uint32 stream_id = 1;
+  optional Reason reason    = 2;
+}
+
+enum Codec {
+  CODEC_UNSPECIFIED = 0;
+  CODEC_AAC_LC      = 1;
+  CODEC_OPUS        = 2;
+}
+
+enum Reason {
+  REASON_UNKNOWN        = 0;
+  REASON_SIZE_CAP_HIT   = 1;
+  REASON_CODEC_ERROR    = 2;
+  REASON_NO_ENCODER     = 3;
+  REASON_TAP_FAILED     = 4;
+}
